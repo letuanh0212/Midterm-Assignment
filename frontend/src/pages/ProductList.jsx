@@ -1,4 +1,18 @@
-import React, { useEffect, useState } from "react";
+import {
+  Container,
+  Card,
+  CardContent,
+  CardMedia,
+  Typography,
+  Button,
+  CircularProgress,
+  Box,
+  Select,
+  MenuItem,
+  Pagination
+} from "@mui/material";
+import Navbar from "../components/Navbar.jsx";
+import { useEffect, useState } from "react";
 import { getProducts, deleteProduct } from "../services/productService";
 import { Link, useNavigate } from "react-router-dom";
 import { parseToken } from "../services/userService";
@@ -6,225 +20,282 @@ import { parseToken } from "../services/userService";
 const ProductList = () => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("");
+  const [role, setRole] = useState("user");
+  const [page, setPage] = useState(1);
+  const limit = 6; // số sản phẩm / trang
+
+  const [category, setCategory] = useState("All");
+
   const navigate = useNavigate();
 
-  const token = localStorage.getItem("accessToken");
-  const user = parseToken(token);
-  const isAdmin = user?.role === "admin";
-
-  const fetchProducts = async (search = "", category = "") => {
-    try {
-      setLoading(true);
-      const params = {};
-      if (search) params.search = search;
-      if (category) params.category = category;
-      const res = await getProducts(params);
-      setProducts(res.data);
-      setLoading(false);
-    } catch (err) {
-      setError(err.response?.data?.message || "Error fetching products");
-      setLoading(false);
+  useEffect(() => {
+    const token = localStorage.getItem("accessToken");
+    if (token) {
+      const data = parseToken(token);
+      setRole(data?.role || "user");
     }
-  };
+  }, []);
 
-  const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure?")) return;
+  const fetchProducts = async () => {
     try {
-      await deleteProduct(id);
-      fetchProducts(searchQuery, selectedCategory);
+      const res = await getProducts();
+      setProducts(res.data || []);
     } catch (err) {
-      alert(err.response?.data?.message || "Delete failed");
+      console.error(err);
     }
-  };
-
-  const handleLogout = () => {
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("refreshToken");
-    localStorage.removeItem("user");
-    navigate("/");
-  };
-
-  const handleSearch = (e) => {
-    e.preventDefault();
-    const params = {};
-    if (searchQuery) params.q = searchQuery;
-    if (selectedCategory) params.category = selectedCategory;
-    const queryString = new URLSearchParams(params).toString();
-    navigate(`/search?${queryString}`);
+    setLoading(false);
   };
 
   useEffect(() => {
     fetchProducts();
   }, []);
 
-  if (loading) return <div style={{ textAlign: 'center', padding: '50px' }}>Loading...</div>;
-  if (error) return <div style={{ textAlign: 'center', padding: '50px', color: 'red' }}>{error}</div>;
+  // Reset page khi category thay đổi
+  useEffect(() => {
+    setPage(1);
+  }, [category]);
+
+  const handleDelete = async (id) => {
+    if (!window.confirm("Delete product?")) return;
+
+    try {
+      await deleteProduct(id);
+      setProducts(products.filter(p => p._id !== id));
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const Detail = (id) => {
+    navigate(`/products/${id}`);
+  };
+
+  // 🔥 CATEGORY LIST AUTO
+  const categories = ["All", ...new Set(products.map(p => p.category))];
+
+
+  const filteredProducts = products.filter(p =>
+    category === "All" ? true : p.category === category
+  );
+
+  const totalPages = Math.ceil(filteredProducts.length / limit);
+  const startIndex = (page - 1) * limit;
+  const paginatedProducts = filteredProducts.slice(
+    startIndex,
+    startIndex + limit
+  );
+
+  if (loading)
+    return <CircularProgress sx={{ display: "block", mx: "auto", mt: 5 }} />;
 
   return (
-    <div style={{ fontFamily: 'Arial, sans-serif', backgroundColor: '#f8f9fa', minHeight: '100vh' }}>
-      {/* Header */}
-      <header style={{
-        backgroundColor: '#343a40',
-        color: 'white',
-        padding: '15px 20px',
-        boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-        position: 'sticky',
-        top: 0,
-        zIndex: 100
-      }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 'bold' }}>Product Management App</h1>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-            <form onSubmit={handleSearch} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <input
-                type="text"
-                placeholder="Search products..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                style={{
-                  padding: '8px 12px',
-                  border: '1px solid #ccc',
-                  borderRadius: '4px',
-                  fontSize: '14px',
-                  width: '200px'
-                }}
-              />
-              <select
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                style={{
-                  padding: '8px 12px',
-                  border: '1px solid #ccc',
-                  borderRadius: '4px',
-                  fontSize: '14px'
-                }}
-              >
-                <option value="">All Categories</option>
-                <option value="Laptop">Laptop</option>
-                <option value="Phone">Phone</option>
-                <option value="Tablet">Tablet</option>
-                <option value="Accessory">Accessory</option>
-              </select>
-              <button
-                type="submit"
-                style={{
-                  padding: '8px 16px',
-                  backgroundColor: '#17a2b8',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '4px',
-                  fontSize: '14px',
-                  cursor: 'pointer',
-                  transition: 'background-color 0.3s'
-                }}
-                onMouseOver={(e) => e.target.style.backgroundColor = '#138496'}
-                onMouseOut={(e) => e.target.style.backgroundColor = '#17a2b8'}
-              >
-                Search
-              </button>
-            </form>
-            <nav style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-              {isAdmin && (
-                <Link to="/products/add">
-                  <button style={{
-                    padding: '10px 20px',
-                    backgroundColor: '#28a745',
-                    color: 'white',
-                    border: 'none',
-                    borderRadius: '4px',
-                    fontSize: '16px',
-                    cursor: 'pointer',
-                    transition: 'background-color 0.3s'
-                  }}
-                  onMouseOver={(e) => e.target.style.backgroundColor = '#218838'}
-                  onMouseOut={(e) => e.target.style.backgroundColor = '#28a745'}
-                  >Add Product</button>
-                </Link>
-              )}
-              <button
-                onClick={handleLogout}
-                style={{
-                  padding: '10px 20px',
-                  backgroundColor: '#dc3545',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '4px',
-                  fontSize: '16px',
-                  cursor: 'pointer',
-                  transition: 'background-color 0.3s'
-                }}
-                onMouseOver={(e) => e.target.style.backgroundColor = '#c82333'}
-                onMouseOut={(e) => e.target.style.backgroundColor = '#dc3545'}
-              >
-                Logout
-              </button>
-            </nav>
-          </div>
-        </div>
-      </header>
+    <>
+      <Navbar />
 
-      {/* Main Content */}
-      <div style={{ padding: '20px' }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-          <h2 style={{ textAlign: 'center', marginBottom: '30px', color: '#333' }}>Products</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px' }}>
-            {products.map(p => (
-              <div key={p._id} style={{
-                backgroundColor: 'white',
-                borderRadius: '8px',
-                boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                overflow: 'hidden',
-                transition: 'transform 0.3s'
+      <Box sx={{ minHeight: '100vh', backgroundColor: '#f8f9fa', py: 4 }}>
+        <Container sx={{ mt: 0 }}>
+
+          {/* TOP BAR */}
+          <Box
+            sx={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              mb: 4,
+              flexWrap: "wrap",
+              gap: 2,
+              backgroundColor: 'white',
+              p: 3,
+              borderRadius: 2,
+              boxShadow: 1
+            }}
+          >
+          {/* FILTER */}
+        <Select
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          size="small"
+          sx={{
+            minWidth: 150,
+            bgcolor: "#f5f5f5",
+            borderRadius: 2,
+            "& .MuiOutlinedInput-notchedOutline": {
+              borderColor: "#1976d2"
+            },
+            "&:hover .MuiOutlinedInput-notchedOutline": {
+              borderColor: "#1565c0"
+            },
+            "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
+              borderColor: "#0d47a1"
+            },
+            "& .MuiSvgIcon-root": {
+              color: "#1976d2"
+            }
+          }}
+        >
+          {categories.map((c, i) => (
+            <MenuItem
+              key={i}
+              value={c}
+              sx={{
+                "&:hover": { bgcolor: "#e3f2fd" },
+                "&.Mui-selected": { bgcolor: "#bbdefb" }
               }}
-              onMouseOver={(e) => e.target.style.transform = 'translateY(-5px)'}
-              onMouseOut={(e) => e.target.style.transform = 'translateY(0)'}
+            >
+              {c}
+            </MenuItem>
+          ))}
+        </Select>
+
+          {/* ADMIN */}
+          {role === "admin" && (
+            <Button
+              component={Link}
+              to="/products/add"
+              variant="contained"
+              color="success"
+            >
+              + Add Product
+            </Button>
+          )}
+        </Box>
+
+     
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
+            gap: 4,
+            backgroundColor: 'white',
+            p: 3,
+            borderRadius: 2,
+            boxShadow: 1
+          }}
+        >
+          {paginatedProducts.map((p) => (
+            <Card
+              key={p._id}
+              sx={{
+                borderRadius: 3,
+                boxShadow: 3,
+                display: "flex",
+                flexDirection: "column",
+                height: "100%", 
+                transition: "0.3s",
+                "&:hover": {
+                  transform: "translateY(-5px)",
+                  boxShadow: 6
+                }
+              }}
+            >
+              {/* IMAGE */}
+              <Box
+                sx={{ overflow: "hidden", cursor: "pointer" }}
+                onClick={() => Detail(p._id)}
               >
-                <img src={p.image} alt={p.name} style={{ width: '100%', height: '200px', objectFit: 'cover' }} />
-                <div style={{ padding: '15px' }}>
-                  <h3 style={{ margin: '0 0 10px 0', color: '#333' }}>
-                    <Link to={`/products/${p._id}`} style={{ textDecoration: 'none', color: '#007bff' }}>{p.name}</Link>
-                  </h3>
-                  <p style={{ margin: '5px 0', color: '#666' }}>Category: {p.category}</p>
-                  <p style={{ margin: '5px 0', fontWeight: 'bold', color: '#28a745' }}>Price: ${p.price}</p>
-                  <p style={{ margin: '5px 0', color: '#666' }}>Stock: {p.stock}</p>
-                  <div style={{ marginTop: '15px', display: 'flex', gap: '10px' }}>
-                    {isAdmin && (
-                      <>
-                        <Link to={`/products/edit/${p._id}`}>
-                          <button style={{
-                            padding: '8px 16px',
-                            backgroundColor: '#ffc107',
-                            color: 'white',
-                            border: 'none',
-                            borderRadius: '4px',
-                            cursor: 'pointer'
-                          }}>Edit</button>
-                        </Link>
-                        <button
-                          onClick={() => handleDelete(p._id)}
-                          style={{
-                            padding: '8px 16px',
-                            backgroundColor: '#dc3545',
-                            color: 'white',
-                            border: 'none',
-                            borderRadius: '4px',
-                            cursor: 'pointer'
-                          }}
-                        >Delete</button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
+                <CardMedia
+                  component="img"
+                  height="200"
+                  image={p.image || "https://via.placeholder.com/300"}
+                  sx={{
+                    transition: "0.3s",
+                    "&:hover": {
+                      transform: "scale(1.05)"
+                    }
+                  }}
+                />
+              </Box>
+
+              {/* CONTENT */}
+              <CardContent
+                sx={{
+                  flexGrow: 1,
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between"
+                }}
+              >
+                <Box>
+                  <Typography variant="h6" gutterBottom>
+                    {p.name}
+                  </Typography>
+
+                  <Typography variant="body2" color="text.secondary">
+                    {p.category}
+                  </Typography>
+
+                  <Typography
+                    variant="h6"
+                    sx={{ color: "green", fontWeight: "bold", mt: 1 }}
+                  >
+                    ${p.price}
+                  </Typography>
+                </Box>
+
+                {/* BUTTONS */}
+                <Box sx={{ mt: 2, display: "flex", gap: 1, flexWrap: "wrap" }}>
+                  <Button
+                    variant="contained"
+                    size="small"
+                    onClick={() => Detail(p._id)}
+                  >
+                    View
+                  </Button>
+
+                  {role === "admin" && (
+                    <>
+                      <Button
+                        component={Link}
+                        to={`/products/edit/${p._id}`}
+                        variant="outlined"
+                        size="small"
+                        color="warning"
+                      >
+                        Edit
+                      </Button>
+
+                      <Button
+                        onClick={() => handleDelete(p._id)}
+                        variant="outlined"
+                        size="small"
+                        color="error"
+                      >
+                        Delete
+                      </Button>
+                    </>
+                  )}
+                </Box>
+              </CardContent>
+            </Card>
+          ))}
+        </Box>
+
+        {/* PAGINATION */}
+        {totalPages > 1 && (
+          <Box
+            sx={{
+              display: "flex",
+              justifyContent: "center",
+              mt: 4,
+              backgroundColor: 'white',
+              p: 2,
+              borderRadius: 2,
+              boxShadow: 1
+            }}
+          >
+            <Pagination
+              count={totalPages}
+              page={page}
+              onChange={(event, value) => setPage(value)}
+              color="primary"
+              size="large"
+            />
+          </Box>
+        )}
+      </Container>
+    </Box>
+    </>
   );
 };
 
-export default ProductList;
+export default ProductList; 

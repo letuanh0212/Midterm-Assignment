@@ -1,166 +1,181 @@
-import React, { useState, useEffect } from "react";
+import {
+  Container,
+  Box,
+  TextField,
+  Typography,
+  Button,
+  Paper,
+  CircularProgress
+} from "@mui/material";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { getProduct, updateProduct } from "../services/productService";
+import Navbar from "../components/Navbar";
 
 const EditProduct = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [product, setProduct] = useState(null);
+
+  const [form, setForm] = useState(null);
   const [error, setError] = useState("");
 
+  // FETCH PRODUCT
   useEffect(() => {
-    const fetchProduct = async () => {
+    const fetch = async () => {
       try {
         const res = await getProduct(id);
-        setProduct(res.data);
+        setForm(res.data);
       } catch (err) {
-        setError(err.response?.data?.message || "Error fetching product");
+        setError(err.response?.data?.message || "Fetch failed");
       }
     };
-    fetchProduct();
+    fetch();
   }, [id]);
+
+  const handleChange = (e) => {
+    setForm({
+      ...form,
+      [e.target.name]: e.target.value
+    });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     try {
       await updateProduct(id, {
-        name: product.name,
-        category: product.category,
-        price: Number(product.price),
-        image: product.image,
-        stock: Number(product.stock)
+        ...form,
+        price: Number(form.price),
+        stock: Number(form.stock)
       });
+
       navigate("/products");
     } catch (err) {
       setError(err.response?.data?.message || "Update failed");
     }
   };
 
-  if (!product) return <p>Loading...</p>;
+  if (!form)
+    return <CircularProgress sx={{ display: "block", mx: "auto", mt: 5 }} />;
 
   return (
-    <div style={{
-      display: 'flex',
-      justifyContent: 'center',
-      alignItems: 'center',
-      minHeight: '100vh',
-      backgroundColor: '#f8f9fa',
-      fontFamily: 'Arial, sans-serif',
-      padding: '20px'
-    }}>
-      <div style={{
-        backgroundColor: 'white',
-        padding: '40px',
-        borderRadius: '8px',
-        boxShadow: '0 4px 8px rgba(0,0,0,0.1)',
-        width: '100%',
-        maxWidth: '500px'
-      }}>
-        <h2 style={{ textAlign: 'center', marginBottom: '30px', color: '#333' }}>Edit Product</h2>
-        {error && <p style={{ color: 'red', textAlign: 'center', marginBottom: '20px' }}>{error}</p>}
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column' }}>
-          <div style={{ marginBottom: '15px' }}>
-            <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Name:</label>
-            <input
-              value={product.name}
-              onChange={(e) => setProduct({ ...product, name: e.target.value })}
-              required
-              style={{
-                width: '100%',
-                padding: '12px',
-                border: '1px solid #ddd',
-                borderRadius: '4px',
-                fontSize: '16px',
-                boxSizing: 'border-box'
-              }}
-            />
-          </div>
-          <div style={{ marginBottom: '15px' }}>
-            <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Category:</label>
-            <input
-              value={product.category}
-              onChange={(e) => setProduct({ ...product, category: e.target.value })}
-              required
-              style={{
-                width: '100%',
-                padding: '12px',
-                border: '1px solid #ddd',
-                borderRadius: '4px',
-                fontSize: '16px',
-                boxSizing: 'border-box'
-              }}
-            />
-          </div>
-          <div style={{ marginBottom: '15px' }}>
-            <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Price:</label>
-            <input
-              type="number"
-              value={product.price}
-              onChange={(e) => setProduct({ ...product, price: e.target.value })}
-              required
-              style={{
-                width: '100%',
-                padding: '12px',
-                border: '1px solid #ddd',
-                borderRadius: '4px',
-                fontSize: '16px',
-                boxSizing: 'border-box'
-              }}
-            />
-          </div>
-          <div style={{ marginBottom: '15px' }}>
-            <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Image URL:</label>
-            <input
-              value={product.image}
-              onChange={(e) => setProduct({ ...product, image: e.target.value })}
-              required
-              style={{
-                width: '100%',
-                padding: '12px',
-                border: '1px solid #ddd',
-                borderRadius: '4px',
-                fontSize: '16px',
-                boxSizing: 'border-box'
-              }}
-            />
-          </div>
-          <div style={{ marginBottom: '20px' }}>
-            <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Stock:</label>
-            <input
-              type="number"
-              value={product.stock}
-              onChange={(e) => setProduct({ ...product, stock: e.target.value })}
-              required
-              style={{
-                width: '100%',
-                padding: '12px',
-                border: '1px solid #ddd',
-                borderRadius: '4px',
-                fontSize: '16px',
-                boxSizing: 'border-box'
-              }}
-            />
-          </div>
-          <button
-            type="submit"
-            style={{
-              padding: '12px',
-              backgroundColor: '#ffc107',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              fontSize: '16px',
-              cursor: 'pointer',
-              transition: 'background-color 0.3s'
+    <>
+      <Navbar />
+
+      <Box sx={{ minHeight: '100vh', backgroundColor: '#f8f9fa', py: 4 }}>
+        <Container maxWidth="sm">
+          <Paper
+            elevation={4}
+            sx={{
+              mt: 0,
+              p: 4,
+              borderRadius: 3,
+              backgroundColor: 'white'
             }}
-            onMouseOver={(e) => e.target.style.backgroundColor = '#e0a800'}
-            onMouseOut={(e) => e.target.style.backgroundColor = '#ffc107'}
           >
-            Update
-          </button>
-        </form>
-      </div>
-    </div>
+          <Typography variant="h5" textAlign="center" mb={3}>
+            ✏️ Edit Product
+          </Typography>
+
+          {error && (
+            <Typography color="error" textAlign="center" mb={2}>
+              {error}
+            </Typography>
+          )}
+
+          <Box
+            component="form"
+            onSubmit={handleSubmit}
+            display="flex"
+            flexDirection="column"
+            gap={2}
+          >
+            <TextField
+              label="Product Name"
+              name="name"
+              value={form.name}
+              onChange={handleChange}
+              required
+              fullWidth
+            />
+
+            <TextField
+              label="Category"
+              name="category"
+              value={form.category}
+              onChange={handleChange}
+              required
+              fullWidth
+            />
+
+            <TextField
+              label="Price"
+              name="price"
+              type="number"
+              value={form.price}
+              onChange={handleChange}
+              required
+              fullWidth
+            />
+
+            <TextField
+              label="Image URL"
+              name="image"
+              value={form.image}
+              onChange={handleChange}
+              required
+              fullWidth
+            />
+
+            {/* 🔥 PREVIEW IMAGE */}
+            {form.image && (
+              <Box
+                component="img"
+                src={form.image}
+                alt="preview"
+                sx={{
+                  width: "100%",
+                  height: 200,
+                  objectFit: "cover",
+                  borderRadius: 2
+                }}
+              />
+            )}
+
+            <TextField
+              label="Stock"
+              name="stock"
+              type="number"
+              value={form.stock}
+              onChange={handleChange}
+              required
+              fullWidth
+            />
+
+            {/* BUTTONS */}
+            <Box display="flex" gap={2} mt={2}>
+              <Button
+                variant="outlined"
+                fullWidth
+                onClick={() => navigate("/")}
+              >
+                ⬅ Back Home
+              </Button>
+
+              <Button
+                type="submit"
+                variant="contained"
+                color="warning"
+                fullWidth
+              >
+                Update Product
+              </Button>
+            </Box>
+          </Box>
+        </Paper>
+      </Container>
+    </Box>
+    </>
   );
 };
 

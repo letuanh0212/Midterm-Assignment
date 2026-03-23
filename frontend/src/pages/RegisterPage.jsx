@@ -26,20 +26,23 @@ const RegisterPage = () => {
       display: 'flex',
       justifyContent: 'center',
       alignItems: 'center',
-      height: '100vh',
-      backgroundColor: '#f0f2f5',
-      fontFamily: 'Arial, sans-serif'
+      minHeight: '100vh',
+      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+      fontFamily: 'Arial, sans-serif',
+      padding: '20px'
     }}>
       <div style={{
         backgroundColor: 'white',
         padding: '40px',
-        borderRadius: '8px',
-        boxShadow: '0 4px 8px rgba(0,0,0,0.1)',
+        borderRadius: '12px',
+        boxShadow: '0 8px 32px rgba(0,0,0,0.1)',
         width: '100%',
-        maxWidth: '400px'
+        maxWidth: '400px',
+        textAlign: 'center'
       }}>
-        <h2 style={{ textAlign: 'center', marginBottom: '20px', color: '#333' }}>Register</h2>
-        {error && <p style={{ color: 'red', textAlign: 'center', marginBottom: '20px' }}>{error}</p>}
+        <h2 style={{ marginBottom: '20px', color: '#333', fontSize: '28px', fontWeight: 'bold' }}>Create Account</h2>
+        <p style={{ marginBottom: '30px', color: '#666' }}>Join us today</p>
+        {error && <p style={{ color: '#f44336', marginBottom: '20px', fontWeight: 'bold' }}>{error}</p>}
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column' }}>
           <input
             name="username"
@@ -47,12 +50,16 @@ const RegisterPage = () => {
             onChange={handleChange}
             required
             style={{
-              padding: '12px',
+              padding: '15px',
               marginBottom: '15px',
               border: '1px solid #ddd',
-              borderRadius: '4px',
-              fontSize: '16px'
+              borderRadius: '8px',
+              fontSize: '16px',
+              outline: 'none',
+              transition: 'border-color 0.3s'
             }}
+            onFocus={(e) => e.target.style.borderColor = '#667eea'}
+            onBlur={(e) => e.target.style.borderColor = '#ddd'}
           />
           <input
             name="email"
@@ -61,12 +68,16 @@ const RegisterPage = () => {
             onChange={handleChange}
             required
             style={{
-              padding: '12px',
+              padding: '15px',
               marginBottom: '15px',
               border: '1px solid #ddd',
-              borderRadius: '4px',
-              fontSize: '16px'
+              borderRadius: '8px',
+              fontSize: '16px',
+              outline: 'none',
+              transition: 'border-color 0.3s'
             }}
+            onFocus={(e) => e.target.style.borderColor = '#667eea'}
+            onBlur={(e) => e.target.style.borderColor = '#ddd'}
           />
           <input
             name="password"
@@ -75,33 +86,44 @@ const RegisterPage = () => {
             onChange={handleChange}
             required
             style={{
-              padding: '12px',
+              padding: '15px',
               marginBottom: '20px',
               border: '1px solid #ddd',
-              borderRadius: '4px',
-              fontSize: '16px'
+              borderRadius: '8px',
+              fontSize: '16px',
+              outline: 'none',
+              transition: 'border-color 0.3s'
             }}
+            onFocus={(e) => e.target.style.borderColor = '#667eea'}
+            onBlur={(e) => e.target.style.borderColor = '#ddd'}
           />
           <button
             type="submit"
             style={{
-              padding: '12px',
-              backgroundColor: '#28a745',
+              padding: '15px',
+              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
               color: 'white',
               border: 'none',
-              borderRadius: '4px',
+              borderRadius: '8px',
               fontSize: '16px',
               cursor: 'pointer',
-              transition: 'background-color 0.3s'
+              transition: 'transform 0.2s, box-shadow 0.2s',
+              fontWeight: 'bold'
             }}
-            onMouseOver={(e) => e.target.style.backgroundColor = '#218838'}
-            onMouseOut={(e) => e.target.style.backgroundColor = '#28a745'}
+            onMouseOver={(e) => {
+              e.target.style.transform = 'translateY(-2px)';
+              e.target.style.boxShadow = '0 4px 12px rgba(102, 126, 234, 0.4)';
+            }}
+            onMouseOut={(e) => {
+              e.target.style.transform = 'translateY(0)';
+              e.target.style.boxShadow = 'none';
+            }}
           >
             Register
           </button>
         </form>
-        <p style={{ textAlign: 'center', marginTop: '20px' }}>
-          Already have an account? <a href="/" style={{ color: '#007bff', textDecoration: 'none' }}>Login</a>
+        <p style={{ marginTop: '20px', color: '#666' }}>
+          Already have an account? <a href="/" style={{ color: '#667eea', textDecoration: 'none', fontWeight: 'bold' }}>Login</a>
         </p>
       </div>
     </div>

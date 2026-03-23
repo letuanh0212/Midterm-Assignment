@@ -4,6 +4,7 @@ import {
     getProductByIdService,
     getAllProductsService,
     deleteProductService,
+    searchProductsService
 
 } from "../services/productService.js";
 
@@ -71,4 +72,19 @@ export const remove = async (req, res) => {
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
+};
+
+export const searchProducts = async (req, res) => {
+    try {
+      const query = req.query.q;
+      console.log("Search query:", query);
+      if(!query) {
+        return res.status(400).json({ message: "Queryis required" });
+      }
+      const results = await searchProductsService(query);
+
+      res.json(results);
+    } catch (error) {
+      res.status(500).json({ message: "Internal Server Error" });
+    }
 };

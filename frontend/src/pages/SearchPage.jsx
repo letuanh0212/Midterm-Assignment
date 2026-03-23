@@ -1,150 +1,125 @@
-import React, { useEffect, useState } from "react";
-import { getProducts, deleteProduct } from "../services/productService";
-import { Link, useSearchParams } from "react-router-dom";
-import { parseToken } from "../services/userService";
+import {
+  Container,
+  Grid,
+  Card,
+  CardContent,
+  CardMedia,
+  Typography,
+  CircularProgress,
+  Box
+} from "@mui/material";
+
+import { useEffect, useState } from "react";
+import { useSearchParams, useNavigate } from "react-router-dom";
+import { searchProducts } from "../services/productService";
+import Navbar from "../components/Navbar"; // 🔥 thêm
 
 const SearchPage = () => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [searchParams] = useSearchParams();
 
+  const navigate = useNavigate(); // 🔥 để click card
+
   const query = searchParams.get("q") || "";
-  const category = searchParams.get("category") || "";
-
-  const token = localStorage.getItem("accessToken");
-  const user = parseToken(token);
-  const isAdmin = user?.role === "admin";
-
-  const fetchSearchResults = async () => {
-    try {
-      setLoading(true);
-      const params = {};
-      if (query) params.search = query;
-      if (category) params.category = category;
-      const res = await getProducts(params);
-      setProducts(res.data);
-      setLoading(false);
-    } catch (err) {
-      setError(err.response?.data?.message || "Error searching products");
-      setLoading(false);
-    }
-  };
-
-  const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure?")) return;
-    try {
-      await deleteProduct(id);
-      fetchSearchResults();
-    } catch (err) {
-      alert(err.response?.data?.message || "Delete failed");
-    }
-  };
 
   useEffect(() => {
-    fetchSearchResults();
-  }, [query, category]);
+    const fetch = async () => {
+      setLoading(true);
+      try {
+        const res = await searchProducts(query);
+        setProducts(res.data || []);
+      } catch (err) {
+        console.error(err);
+      }
+      setLoading(false);
+    };
 
-  if (loading) return <div style={{ textAlign: 'center', padding: '50px' }}>Loading...</div>;
-  if (error) return <div style={{ textAlign: 'center', padding: '50px', color: 'red' }}>{error}</div>;
+    fetch();
+  }, [query]);
+
+  if (loading)
+    return <CircularProgress sx={{ display: "block", mx: "auto", mt: 5 }} />;
 
   return (
-    <div style={{ fontFamily: 'Arial, sans-serif', backgroundColor: '#f8f9fa', minHeight: '100vh' }}>
-      {/* Header */}
-      <header style={{
-        backgroundColor: '#343a40',
-        color: 'white',
-        padding: '15px 20px',
-        boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-        position: 'sticky',
-        top: 0,
-        zIndex: 100
-      }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 'bold' }}>Product Management App</h1>
-          <nav style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-            <Link to="/products">
-              <button style={{
-                padding: '10px 20px',
-                backgroundColor: '#007bff',
-                color: 'white',
-                border: 'none',
-                borderRadius: '4px',
-                fontSize: '16px',
-                cursor: 'pointer',
-                transition: 'background-color 0.3s'
-              }}
-              onMouseOver={(e) => e.target.style.backgroundColor = '#0056b3'}
-              onMouseOut={(e) => e.target.style.backgroundColor = '#007bff'}
-              >Back to Products</button>
-            </Link>
-          </nav>
-        </div>
-      </header>
+    <>
+      {/* 🔥 NAVBAR */}
+      <Navbar />
 
-      {/* Main Content */}
-      <div style={{ padding: '20px' }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-          <h2 style={{ textAlign: 'center', marginBottom: '30px', color: '#333' }}>
-            Search Results {query && `for "${query}"`} {category && `in ${category}`}
-          </h2>
-          {products.length === 0 ? (
-            <p style={{ textAlign: 'center', fontSize: '18px', color: '#666' }}>No products found.</p>
-          ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px' }}>
-              {products.map(p => (
-                <div key={p._id} style={{
-                  backgroundColor: 'white',
-                  borderRadius: '8px',
-                  boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                  overflow: 'hidden',
-                  transition: 'transform 0.3s'
-                }}
-                onMouseOver={(e) => e.target.style.transform = 'translateY(-5px)'}
-                onMouseOut={(e) => e.target.style.transform = 'translateY(0)'}
-                >
-                  <img src={p.image} alt={p.name} style={{ width: '100%', height: '200px', objectFit: 'cover' }} />
-                  <div style={{ padding: '15px' }}>
-                    <h3 style={{ margin: '0 0 10px 0', color: '#333' }}>
-                      <Link to={`/products/${p._id}`} style={{ textDecoration: 'none', color: '#007bff' }}>{p.name}</Link>
-                    </h3>
-                    <p style={{ margin: '5px 0', color: '#666' }}>Category: {p.category}</p>
-                    <p style={{ margin: '5px 0', fontWeight: 'bold', color: '#28a745' }}>Price: ${p.price}</p>
-                    <p style={{ margin: '5px 0', color: '#666' }}>Stock: {p.stock}</p>
-                    {isAdmin && (
-                      <div style={{ marginTop: '15px', display: 'flex', gap: '10px' }}>
-                        <Link to={`/products/edit/${p._id}`}>
-                          <button style={{
-                            padding: '8px 16px',
-                            backgroundColor: '#ffc107',
-                            color: 'black',
-                            border: 'none',
-                            borderRadius: '4px',
-                            cursor: 'pointer'
-                          }}>Edit</button>
-                        </Link>
-                        <button
-                          onClick={() => handleDelete(p._id)}
-                          style={{
-                            padding: '8px 16px',
-                            backgroundColor: '#dc3545',
-                            color: 'white',
-                            border: 'none',
-                            borderRadius: '4px',
-                            cursor: 'pointer'
-                          }}
-                        >Delete</button>
-                      </div>
-                    )}
-                  </div>
-                </div>
+      <Box sx={{ minHeight: '100vh', backgroundColor: '#f8f9fa', py: 4 }}>
+        <Container sx={{ mt: 0 }}>
+          <Box sx={{
+            backgroundColor: 'white',
+            p: 3,
+            borderRadius: 2,
+            boxShadow: 1,
+            mb: 4
+          }}>
+            <Typography variant="h5" mb={0}>
+              Results for "{query}"
+            </Typography>
+          </Box>
+
+          <Box sx={{
+            backgroundColor: 'white',
+            p: 3,
+            borderRadius: 2,
+            boxShadow: 1
+          }}>
+            <Grid container spacing={4}>
+              {products.map((p) => (
+                <Grid size={{ xs: 12, sm: 6, md: 4 }} key={p._id}>
+                  <Card
+                    sx={{
+                      cursor: "pointer",
+                      borderRadius: 3,
+                      boxShadow: 3,
+                      display: "flex",
+                      flexDirection: "column",
+                      height: "100%",
+                      transition: "0.3s",
+                      "&:hover": {
+                        transform: "translateY(-5px)",
+                        boxShadow: 6
+                      }
+                    }}
+                    onClick={() => navigate(`/products/${p._id}`)}
+                  >
+                    <CardMedia
+                      component="img"
+                      height="200"
+                      image={p.image || "https://via.placeholder.com/300"}
+                      sx={{
+                        transition: "0.3s",
+                        "&:hover": {
+                          transform: "scale(1.05)"
+                        }
+                      }}
+                    />
+
+                    <CardContent sx={{ flexGrow: 1 }}>
+                      <Typography variant="h6" gutterBottom>
+                        {p.name}
+                      </Typography>
+                      <Typography color="text.secondary" gutterBottom>
+                        {p.category}
+                      </Typography>
+                      <Typography
+                        color="green"
+                        sx={{ fontWeight: "bold", fontSize: "1.1rem" }}
+                      >
+                        ${p.price}
+                      </Typography>
+                    </CardContent>
+                  </Card>
+                </Grid>
               ))}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+            </Grid>
+          </Box>
+        </Container>
+      </Box>
+    </>
   );
 };
 
-export default SearchPage;
+export default SearchPage; 
