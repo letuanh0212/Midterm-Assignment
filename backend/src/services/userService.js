@@ -7,7 +7,7 @@ import {
 
 // REGISTER
 export const registerUser = async (data) => {
-  const { username, email, password, role } = data;
+  const { username, email, password, role = 'user' } = data;
 
   const exist = await User.findOne({ email });
   if (exist) {

@@ -1,5 +1,16 @@
 import api from "../api/axios";
 
+// Helper to parse JWT token
+export const parseToken = (token) => {
+  if (!token) return null;
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    return payload;
+  } catch (error) {
+    return null;
+  }
+};
+
 // LOGIN
 export const login = async (email, password) => {
   const res = await api.post("/user/login", {

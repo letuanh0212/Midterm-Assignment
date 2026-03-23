@@ -25,6 +25,14 @@ function App() {
           }
         />
         <Route
+          path="/search"
+          element={
+            <ProtectedRoute>
+              <SearchPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/products/add"
           element={
             <ProtectedRoute>
@@ -45,14 +53,6 @@ function App() {
           element={
             <ProtectedRoute>
               <ProductDetail />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/search"
-          element={
-            <ProtectedRoute>
-              <SearchPage />
             </ProtectedRoute>
           }
         />

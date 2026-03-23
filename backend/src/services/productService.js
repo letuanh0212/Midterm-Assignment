@@ -10,9 +10,20 @@ export const createProductService = async (data) => {
 };
 
 // GET ALL
-export const getAllProductsService = async () => {
+export const getAllProductsService = async (search, category) => {
   try {
-    return await Product.find();
+    let query = {};
+    if (search) {
+      query.$or = [
+        { name: { $regex: search, $options: 'i' } },
+        { description: { $regex: search, $options: 'i' } },
+        { category: { $regex: search, $options: 'i' } }
+      ];
+    }
+    if (category) {
+      query.category = { $regex: category, $options: 'i' };
+    }
+    return await Product.find(query);
   } catch (error) {
     throw new Error(error.message);
   }

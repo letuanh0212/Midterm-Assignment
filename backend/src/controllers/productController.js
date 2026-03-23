@@ -20,7 +20,8 @@ export const create = async (req, res) => {
 // GET ALL
 export const getAll = async (req, res) => {
   try {
-    const products = await getAllProductsService();
+    const { search, category } = req.query;
+    const products = await getAllProductsService(search, category);
     res.json(products);
   } catch (error) {
     res.status(500).json({ message: error.message });

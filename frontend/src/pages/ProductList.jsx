@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { getProducts, deleteProduct } from "../services/productService";
 import { Link, useNavigate } from "react-router-dom";
+import { parseToken } from "../services/userService";
 
 const ProductList = () => {
   const [products, setProducts] = useState([]);
@@ -10,10 +11,17 @@ const ProductList = () => {
   const [selectedCategory, setSelectedCategory] = useState("");
   const navigate = useNavigate();
 
-  const fetchProducts = async () => {
+  const token = localStorage.getItem("accessToken");
+  const user = parseToken(token);
+  const isAdmin = user?.role === "admin";
+
+  const fetchProducts = async (search = "", category = "") => {
     try {
       setLoading(true);
-      const res = await getProducts();
+      const params = {};
+      if (search) params.search = search;
+      if (category) params.category = category;
+      const res = await getProducts(params);
       setProducts(res.data);
       setLoading(false);
     } catch (err) {
@@ -26,7 +34,7 @@ const ProductList = () => {
     if (!window.confirm("Are you sure?")) return;
     try {
       await deleteProduct(id);
-      fetchProducts();
+      fetchProducts(searchQuery, selectedCategory);
     } catch (err) {
       alert(err.response?.data?.message || "Delete failed");
     }
@@ -97,6 +105,8 @@ const ProductList = () => {
                 <option value="">All Categories</option>
                 <option value="Laptop">Laptop</option>
                 <option value="Phone">Phone</option>
+                <option value="Tablet">Tablet</option>
+                <option value="Accessory">Accessory</option>
               </select>
               <button
                 type="submit"
@@ -117,21 +127,23 @@ const ProductList = () => {
               </button>
             </form>
             <nav style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-              <Link to="/products/add">
-                <button style={{
-                  padding: '10px 20px',
-                  backgroundColor: '#28a745',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '4px',
-                  fontSize: '16px',
-                  cursor: 'pointer',
-                  transition: 'background-color 0.3s'
-                }}
-                onMouseOver={(e) => e.target.style.backgroundColor = '#218838'}
-                onMouseOut={(e) => e.target.style.backgroundColor = '#28a745'}
-                >Add Product</button>
-              </Link>
+              {isAdmin && (
+                <Link to="/products/add">
+                  <button style={{
+                    padding: '10px 20px',
+                    backgroundColor: '#28a745',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '4px',
+                    fontSize: '16px',
+                    cursor: 'pointer',
+                    transition: 'background-color 0.3s'
+                  }}
+                  onMouseOver={(e) => e.target.style.backgroundColor = '#218838'}
+                  onMouseOut={(e) => e.target.style.backgroundColor = '#28a745'}
+                  >Add Product</button>
+                </Link>
+              )}
               <button
                 onClick={handleLogout}
                 style={{
@@ -179,27 +191,31 @@ const ProductList = () => {
                   <p style={{ margin: '5px 0', fontWeight: 'bold', color: '#28a745' }}>Price: ${p.price}</p>
                   <p style={{ margin: '5px 0', color: '#666' }}>Stock: {p.stock}</p>
                   <div style={{ marginTop: '15px', display: 'flex', gap: '10px' }}>
-                    <Link to={`/products/edit/${p._id}`}>
-                      <button style={{
-                        padding: '8px 16px',
-                        backgroundColor: '#ffc107',
-                        color: 'white',
-                        border: 'none',
-                        borderRadius: '4px',
-                        cursor: 'pointer'
-                      }}>Edit</button>
-                    </Link>
-                    <button
-                      onClick={() => handleDelete(p._id)}
-                      style={{
-                        padding: '8px 16px',
-                        backgroundColor: '#dc3545',
-                        color: 'white',
-                        border: 'none',
-                        borderRadius: '4px',
-                        cursor: 'pointer'
-                      }}
-                    >Delete</button>
+                    {isAdmin && (
+                      <>
+                        <Link to={`/products/edit/${p._id}`}>
+                          <button style={{
+                            padding: '8px 16px',
+                            backgroundColor: '#ffc107',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: '4px',
+                            cursor: 'pointer'
+                          }}>Edit</button>
+                        </Link>
+                        <button
+                          onClick={() => handleDelete(p._id)}
+                          style={{
+                            padding: '8px 16px',
+                            backgroundColor: '#dc3545',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: '4px',
+                            cursor: 'pointer'
+                          }}
+                        >Delete</button>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>

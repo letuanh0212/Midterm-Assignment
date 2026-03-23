@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { getProducts } from "../services/productService";
+import { getProducts, deleteProduct } from "../services/productService";
 import { Link, useSearchParams } from "react-router-dom";
+import { parseToken } from "../services/userService";
 
 const SearchPage = () => {
   const [products, setProducts] = useState([]);
@@ -10,6 +11,10 @@ const SearchPage = () => {
 
   const query = searchParams.get("q") || "";
   const category = searchParams.get("category") || "";
+
+  const token = localStorage.getItem("accessToken");
+  const user = parseToken(token);
+  const isAdmin = user?.role === "admin";
 
   const fetchSearchResults = async () => {
     try {
@@ -23,6 +28,16 @@ const SearchPage = () => {
     } catch (err) {
       setError(err.response?.data?.message || "Error searching products");
       setLoading(false);
+    }
+  };
+
+  const handleDelete = async (id) => {
+    if (!window.confirm("Are you sure?")) return;
+    try {
+      await deleteProduct(id);
+      fetchSearchResults();
+    } catch (err) {
+      alert(err.response?.data?.message || "Delete failed");
     }
   };
 
@@ -96,6 +111,31 @@ const SearchPage = () => {
                     <p style={{ margin: '5px 0', color: '#666' }}>Category: {p.category}</p>
                     <p style={{ margin: '5px 0', fontWeight: 'bold', color: '#28a745' }}>Price: ${p.price}</p>
                     <p style={{ margin: '5px 0', color: '#666' }}>Stock: {p.stock}</p>
+                    {isAdmin && (
+                      <div style={{ marginTop: '15px', display: 'flex', gap: '10px' }}>
+                        <Link to={`/products/edit/${p._id}`}>
+                          <button style={{
+                            padding: '8px 16px',
+                            backgroundColor: '#ffc107',
+                            color: 'black',
+                            border: 'none',
+                            borderRadius: '4px',
+                            cursor: 'pointer'
+                          }}>Edit</button>
+                        </Link>
+                        <button
+                          onClick={() => handleDelete(p._id)}
+                          style={{
+                            padding: '8px 16px',
+                            backgroundColor: '#dc3545',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: '4px',
+                            cursor: 'pointer'
+                          }}
+                        >Delete</button>
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}

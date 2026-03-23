@@ -14,7 +14,7 @@ const productRouter = express.Router();
 // PUBLIC (ai cũng xem được)
 productRouter.get("/", getAll);
 productRouter.get("/:id", getById);
-router.get("/search", searchMovies);
+
 // ADMIN ONLY
 productRouter.post("/", protect, authorize("admin"), create);
 productRouter.put("/:id", protect, authorize("admin"), update);
